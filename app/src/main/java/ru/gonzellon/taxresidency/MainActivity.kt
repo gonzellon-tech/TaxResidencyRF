@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -213,6 +214,21 @@ fun PlanningScreen() {
                 ) {
                     Text("Дата выезда: ${exitDate?.format(formatter) ?: "Выбрать"}")
                 }
+                if (entryDate != null && exitDate != null &&
+                    !exitDate!!.isBefore(entryDate)
+                ) {
+                    val days = ChronoUnit.DAYS.between(
+                        entryDate,
+                        exitDate
+                    ).toInt() + 1
+
+                    Text(
+                        "Продолжительность поездки: $days дн.",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
                 Button(
                     onClick = {
                         val start = entryDate
@@ -261,6 +277,13 @@ fun PlanningScreen() {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Въезд: ${trip.entryDate.format(formatter)}")
                                 Text("Выезд: ${trip.exitDate?.format(formatter) ?: "Не указан"}")
+                                trip.exitDate?.let { end ->
+                                    val days = ChronoUnit.DAYS.between(
+                                        trip.entryDate,
+                                        end
+                                    ).toInt() + 1
+                                    Text("Продолжительность: $days дн.")
+                                }
                             }
                             TextButton(
                                 onClick = {
