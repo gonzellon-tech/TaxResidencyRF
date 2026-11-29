@@ -73,4 +73,60 @@ object ResidencyCalculator {
         val to = minOf(LocalDate.of(year, 12, 31), today)
         return countDays(trips, from, to, today)
     }
+
+    fun forecastDays(
+        trips: List<Trip>,
+        from: LocalDate,
+        to: LocalDate
+    ): Int {
+        if (from.isAfter(to)) return 0
+
+        val intervals = trips.mapNotNull { trip ->
+            val start = maxOf(trip.entryDate, from)
+            val end = minOf(trip.exitDate ?: to, to)
+
+            if (start.isAfter(end)) null else start to end
+        }.sortedBy { it.first }
+
+        if (intervals.isEmpty()) return 0
+
+        var currentStart = intervals.first().first
+        var currentEnd = intervals.first().second
+        var totalDays = 0
+
+        for (interval in intervals.drop(1)) {
+            val start = interval.first
+            val end = interval.second
+
+            if (!start.isAfter(currentEnd.plusDays(1))) {
+                if (end.isAfter(currentEnd)) currentEnd = end
+            } else {
+                totalDays += daysInclusive(currentStart, currentEnd)
+                currentStart = start
+                currentEnd = end
+            }
+        }
+
+        totalDays += daysInclusive(currentStart, currentEnd)
+        return totalDays
+    }
+
+    fun forecastRolling12Months(
+        trips: List<Trip>,
+        targetDate: LocalDate
+    ): Int {
+        val from = targetDate.minusMonths(12).plusDays(1)
+        return forecastDays(trips, from, targetDate)
+    }
+
+    fun forecastCalendarYear(
+        trips: List<Trip>,
+        year: Int
+    ): Int {
+        return forecastDays(
+            trips,
+            LocalDate.of(year, 1, 1),
+            LocalDate.of(year, 12, 31)
+        )
+    }
 }
